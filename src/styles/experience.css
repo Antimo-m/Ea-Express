@@ -374,6 +374,7 @@ body.ea-app .text-dark { color: var(--ea-ink) !important; }
 .booking-form .booking-contact .field-phone { max-width: 240px; }
 .booking-form .booking-business { grid-template-columns: minmax(0,1fr); max-width: 800px; }
 .booking-form .booking-business > .field-business { max-width: 240px; }
+.booking-form .postal-options { max-width: 320px; margin-bottom: 14px; }
 .booking-form .booking-location-details { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-areas: "zone zone" "province region"; max-width: 760px; }
 .booking-form .booking-location-details > .field-zone { grid-area: zone; max-width: 320px; }
 .booking-form .booking-location-details > .field-province { grid-area: province; }

@@ -48,7 +48,7 @@ export default function DashboardPage() {
                   "Consegne completate",
                   data.metrics.delivered,
                   "check2-circle",
-                  "/shipments?status=delivered",
+                  "/history?status=delivered",
                 ],
                 [
                   "Richiedono attenzione",

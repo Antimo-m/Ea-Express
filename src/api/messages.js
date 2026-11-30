@@ -1,4 +1,5 @@
 import { request, query } from "./client";
+export const listConversations = (params) => request(`/conversations${query(params)}`);
 export const listMessages = ({ slug, page }) =>
   request(`/orders/${slug}/messages${query({ page })}`);
 export const sendMessage = (slug, body, submission_key) =>

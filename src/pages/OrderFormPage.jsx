@@ -36,6 +36,12 @@ function OrderForm({ order, pickups }) {
     if (bookingForm.current) bookingForm.current.elements.delivery_postal_code.value = code;
     setPostal(code);
   }, []);
+  const [postalOptions,setPostalOptions] = useState(null);
+  const choosePostal = code => {
+    if (!code) return;
+    resolvePostal(code);
+    bookingForm.current?.elements.delivery_postal_code.focus({preventScroll:true});
+  };
   const [packageType,setPackageType] = useState(order?.package_type || 'standard');
   const submitting = useRef(false);
   const navigate = useNavigate();
@@ -159,6 +165,7 @@ function OrderForm({ order, pickups }) {
             {field("delivery_city", "Comune di consegna", { autoComplete: "section-recipient shipping address-level2", maxLength: 100, onChange: event => setCity(event.target.value) })}
             {field("delivery_postal_code", "CAP consegna", { autoComplete: "section-recipient shipping postal-code", help: "Automatico se il comune ha un solo CAP.", pattern: "[0-9]{5}", maxLength: 5, inputMode: "numeric", onChange: event => setPostal(event.target.value) })}
           </div>
+          {postalOptions && <div className="postal-options"><Field label={`CAP di ${city.trim()}`} help={postalOptions.reason}><select value="" onChange={event => choosePostal(event.target.value)}><option value="">Scegli il CAP</option>{postalOptions.codes.map(code => <option key={code} value={code}>{code}</option>)}</select></Field></div>}
           <div className="booking-grid booking-location-details">
             {field("delivery_zone", "Zona / quartiere (facoltativo)", { required: false, maxLength: 100, onChange: event => setZone(event.target.value) })}
             {field("delivery_province", "Provincia", { onChange: event => setProvince(event.target.value), maxLength: 100 })}
@@ -204,7 +211,7 @@ function OrderForm({ order, pickups }) {
       </div>
       <section className="panel booking-tariff">
         <h2><span className="step">05</span> Tariffa</h2>
-          <ShippingQuote province={province} region={region} onPostalResolved={resolvePostal} onInactiveChange={setInactiveDestination} city={city} postal={postal} zone={zone} street={street} shippingType={shippingType}/>
+          <ShippingQuote province={province} region={region} onPostalResolved={resolvePostal} onInactiveChange={setInactiveDestination} onPostalOptions={setPostalOptions} city={city} postal={postal} zone={zone} street={street} shippingType={shippingType}/>
         <p className="muted">
           Controlla indirizzi, contatto e orario. Potrai modificare la richiesta
           fino alla presa in carico.

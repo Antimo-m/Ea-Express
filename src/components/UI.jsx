@@ -343,7 +343,7 @@ export function Pagination({ meta, onPage }) {
 }
 export function OrderList({ orders, base = "/shipments", messages = false, firstRun = false, empty }) {
   const location = useLocation();
-  if (!orders.length && firstRun) return <FirstShipment />;
+  if (!orders.length && firstRun) return <FirstShipment {...(typeof firstRun === "object" ? firstRun : {})} />;
   if (!orders.length && empty) return <Empty title={empty.title} text={empty.text} icon={empty.icon} />;
   if (!orders.length)
     return (
@@ -355,7 +355,7 @@ export function OrderList({ orders, base = "/shipments", messages = false, first
   return (
     <div className="shipment-cards">
       {orders.map((order) => (
-        <Link className="shipment-card" key={order.slug} to={`${base}/${order.slug}`} state={returnState(location)}>
+        <Link className={`shipment-card${messages && order.messages_closed ? " is-closed" : ""}`} key={order.slug} to={`${base}/${order.slug}`} state={returnState(location)}>
           <div className="shipment-card-top">
             <div className="shipment-card-identity">
               <strong className="order-display-name">{displayName(order)}</strong>
@@ -364,15 +364,17 @@ export function OrderList({ orders, base = "/shipments", messages = false, first
             <Status order={order} />
           </div>
           <div className="shipment-card-meta">
-            <span className="shipment-card-date"><Icon name="calendar3" /><time dateTime={order.pickup_date}>{date(order.pickup_date)}</time>{order.pickup_from && <span>{order.pickup_from} – {order.pickup_to}</span>}</span>
+            {messages && order.last_message ? <span className="shipment-card-date"><Icon name="chat-left-text" /><time dateTime={order.last_message.created_at}>{date(order.last_message.created_at, true)}</time></span> : <span className="shipment-card-date"><Icon name="calendar3" /><time dateTime={order.pickup_date}>{date(order.pickup_date)}</time>{order.pickup_from && <span>{order.pickup_from} – {order.pickup_to}</span>}</span>}
+            {messages && order.messages_closed && <span className="conversation-closed-chip"><Icon name="lock" /> Chiusa</span>}
             {messages && (
               <span className={order.unread_messages_count ? "message-count unread-count" : "message-count"}>
-                <Icon name="chat-left-text" />{" "}
-                {order.unread_messages_count ? `${order.unread_messages_count} da leggere` : `${order.messages_count || 0} messaggi`}
+                <Icon name={order.unread_messages_count ? "envelope-exclamation" : "chat-left-text"} />{" "}
+                {order.unread_messages_count ? `${order.unread_messages_count} da leggere` : `${order.messages_count || 0} ${order.messages_count === 1 ? "messaggio" : "messaggi"}`}
               </span>
             )}
             <span className="shipment-card-open" aria-hidden="true"><Icon name="arrow-up-right" /></span>
           </div>
+          {messages && order.last_message && <p className="conversation-preview"><strong>{order.last_message.sender === "customer" ? "Tu" : "EA-Express"}:</strong> {order.last_message.body}</p>}
           <ShipmentRoute order={order} />
         </Link>
       ))}

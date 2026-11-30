@@ -15,7 +15,8 @@ import { BetaStrip } from "../components/BetaNotice";
 const groups = [
   ['Operatività', [
     ['/dashboard', 'grid-1x2', 'Panoramica'], ['/pickups', 'calendar2-week', 'Ritiri'],
-    ['/shipments', 'box-seam', 'Spedizioni e storico'],
+    ['/shipments', 'box-seam', 'Spedizioni'],
+    ['/history', 'clock-history', 'Storico ordini'],
     ['/messages', 'chat-left-text', 'Messaggi'],
   ]],
   ['Attività del negozio', [['/statistics', 'bar-chart', 'Statistiche'], ['/pending', 'hourglass-split', 'Sospesi']]],

@@ -45,6 +45,9 @@ test('Portale clienti: pagine, touch, modali e accessibilità alle larghezze ric
   let shipmentDocumentRequests = 0;
   const rateRequests = [];
   const orderRequests = [];
+  const conversationRequests = [];
+  const listRequests = [];
+  let closedThread = false;
   const statisticsRequests = [];
   const pendingRequests = [];
   const policyMessage = 'Il testo inserito contiene termini non consentiti. Modifica il contenuto per continuare.';
@@ -113,22 +116,42 @@ test('Portale clienti: pagine, touch, modali e accessibilità alle larghezze ric
       if (path === '/orders') {
         const search=url.searchParams.get('q') || '';
         orderRequests.push(search);
+        listRequests.push(Object.fromEntries(url.searchParams));
         const first = search ? {...order,store_name:`Risultato ${search}`} : order;
         const body = { data: emptyMode ? [] : [first, { ...first, slug: user.slug }], meta };
         const delay=search==='Lento'?700:loadingMode?400:0;
         delay ? setTimeout(() => json(body), delay) : json(body); return;
       }
-      if (path.endsWith('/messages')) { json({ data: emptyMode ? [] : [{ slug, body: 'Il percorso è rallentato. Ti aggiorno appena arrivo alla destinazione concordata.', sender: 'team', created_at: '2026-10-23T12:00:00Z', delivered_at: null, read_at: null }], meta }); return; }
+      if (path === '/conversations') {
+        conversationRequests.push(Object.fromEntries(url.searchParams));
+        const last_message = { body: 'Il percorso è rallentato. Ti aggiorno appena arrivo alla destinazione concordata.', sender: 'team', created_at: '2026-10-23T12:00:00Z' };
+        json({ data: emptyMode ? [] : [{ ...order, messages_count: 3, unread_messages_count: 1, messages_closed: false, last_message }, { ...order, slug: user.slug, status: 'delivered', status_label: 'Consegnato', messages_count: 2, unread_messages_count: 0, messages_closed: true, last_message: { ...last_message, sender: 'customer', body: 'Grazie, tutto ricevuto.' } }], meta }); return;
+      }
+      if (path.endsWith('/messages')) { json({ data: emptyMode ? [] : [{ slug, body: 'Il percorso è rallentato. Ti aggiorno appena arrivo alla destinazione concordata.', sender: 'team', created_at: '2026-10-23T12:00:00Z', delivered_at: null, read_at: null }], meta: { ...meta, closed: closedThread } }); return; }
       if (path === '/orders/labels') {
         if (url.searchParams.get('preview') === '1') { const day = emptyMode ? [] : [slug, user.slug].map((id, index) => ({ slug: id, reference: `EA-GIORNATA-${index + 1}-CON-RIFERIMENTO-LUNGO`, store_name: 'Bottega Partenopea', pickup: 'Via Roma 15, Napoli', recipient_name: index ? 'Lucia Bianchi' : 'Mario Rossi', delivery: 'Via Milano 20, Giugliano in Campania', parcel_count: 1, pickup_from: '09:00', pickup_to: '12:00' })); json({count: day.length, day: url.searchParams.get('day'), orders: [...day, ...day]}); return; }
         json({ data: emptyMode ? [] : url.searchParams.get('scope') === 'filtered' ? [order, {...order, slug: user.slug}] : url.searchParams.getAll('ids[]').map(id => ({...order, slug:id})) }); return;
       }
-      if (path.startsWith('/orders/')) { json({ data: {...order, price_state: priceState === 'confirming' ? 'agreed' : priceState, price_tone: {agreed:'green',rejected:'danger',awaiting_customer:'blue',confirming:'warning'}[priceState], price_label: {agreed:'Prezzo accettato',rejected:'Proposta rifiutata',awaiting_customer:'Nuova proposta',confirming:'Da confermare'}[priceState], agreed_price_cents: priceState === 'agreed' ? 500 : null} }); return; }
+      if (path.startsWith('/orders/')) { json({ data: {...order, ...(closedThread ? { status: 'delivered', status_label: 'Consegnato', messages_closed: true, messages_count: 2 } : {}), price_state: priceState === 'confirming' ? 'agreed' : priceState, price_tone: {agreed:'green',rejected:'danger',awaiting_customer:'blue',confirming:'warning'}[priceState], price_label: {agreed:'Prezzo accettato',rejected:'Proposta rifiutata',awaiting_customer:'Nuova proposta',confirming:'Da confermare'}[priceState], agreed_price_cents: priceState === 'agreed' ? 500 : null} }); return; }
       if (path === '/statistics') { statisticsRequests.push(Object.fromEntries(url.searchParams)); if (statisticsError) {response.statusCode=422;json({errors:{to:['Il periodo selezionato non è valido.']}});return;} json(statistics); return; }
-      if (path === '/pending') { pendingRequests.push(Object.fromEntries(url.searchParams)); json({ data: emptyMode ? [] : [pending,{...pending,slug:user.slug}], totals: { incoming: 7550, outgoing: 0 }, meta }); return; }
+      if (path === '/pending') {
+        pendingRequests.push(Object.fromEntries(url.searchParams));
+        const page = Number(url.searchParams.get('page') || 1);
+        const account = {...pending, subject: `${pending.subject} · ${url.searchParams.get('view') || 'open'} · pagina ${page}`};
+        json({ data: emptyMode ? [] : [account,{...account,slug:user.slug}], totals: { incoming: 7550, outgoing: 0 }, meta: {...meta,current_page:page} }); return;
+      }
       if (path.startsWith('/pending/')) { json({ data: pending }); return; }
       if (path === '/rates') { rateRequests.push(Object.fromEntries(url.searchParams)); const page = Number(url.searchParams.get('page') || 1); const rate = { slug, city: `Caserta e provincia · pagina ${page}`, area: 'Campania', zone: 'Centro storico e periferia', postal_codes: ['81100', '81020'], price_cents: 500, shipping_type: 'regional', delivery_time: 'Entro due giorni lavorativi' }; json({ areas: ['Campania'], rates: { ...meta, current_page:page, data: emptyMode ? [] : ratesPaginationMode ? Array.from({length:18},(_,i)=>({...rate,slug:`${slug}-${i}`})) : [rate] } }); return; }
       if (path === '/rates/quote') {
+        const city = url.searchParams.get('city');
+        const codes = { Torino: ['10121', '10128'], Milano: ['20121', '20122'] }[city];
+        if (url.searchParams.get('shipping_type') === 'external' && Array.isArray(codes)) {
+          const postal = url.searchParams.get('postal_code');
+          json(codes.includes(postal)
+            ? { available: true, territory_valid: true, postal_code: postal, price_cents: 700 }
+            : { available: false, territory_valid: false, postal_code_options: codes, reason: 'Scegli il CAP della via di consegna.' });
+          return;
+        }
         const recognized = url.searchParams.get('city') === 'Caserta';
         json(inactiveZone && recognized ? {available:false,availability_status:'inactive',price_cents:null,reason:'Al momento questa zona non è attiva per le consegne, ma sarà presto disponibile.'} : {available:recognized,price_cents:recognized?500:null,reason:recognized?'Tariffa verificata.':'Completa la destinazione.'}); return;
       }
@@ -218,7 +241,7 @@ test('Portale clienti: pagine, touch, modali e accessibilità alle larghezze ric
       assert.equal(result.heading, 'static', `${path}: heading scrolls`);
       for (const add of result.add) { assert.ok(add.label?.length > 5, `${path}: specific accessible creation label`); assert.equal(add.text, '', `${path}: plus only`); assert.equal(add.plus, true); assert.ok(add.width >= 44 && add.height >= 44, `${path}: touch target ${JSON.stringify(add)}`); }
     };
-    const routes = ['/dashboard', '/shipments', '/pickups', '/messages', `/shipments/${slug}`, `/messages/${slug}`, '/pickups/new', `/shipments/${slug}/edit`, '/rates', '/statistics', '/pending', `/pending/${slug}`, '/notifications', '/profile', '/settings', `/shipments/${slug}/label`];
+    const routes = ['/dashboard', '/shipments', '/history', '/pickups', '/messages', `/shipments/${slug}`, `/messages/${slug}`, '/pickups/new', `/shipments/${slug}/edit`, '/rates', '/statistics', '/pending', `/pending/${slug}`, '/notifications', '/profile', '/settings', `/shipments/${slug}/label`];
     for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440]) {
       await scenario(`${width}px: tutte le pagine senza overflow e con creazione accessibile`, async () => {
         await viewport(width);
@@ -279,6 +302,22 @@ test('Portale clienti: pagine, touch, modali e accessibilità alle larghezze ric
       await navigate('/pagina-inesistente');
       await new Promise(resolve=>setTimeout(resolve,5200));
       await waitFor('location.pathname === "/dashboard"');
+    });
+    await scenario('fuori regione: il solo comune propone i CAP e la scelta aggiorna la tariffa', async () => {
+      await viewport(390);
+      await navigate('/pickups/new');
+      await evaluate("const service=document.querySelector('[name=shipping_type]');service.value='external';service.dispatchEvent(new Event('change',{bubbles:true}));");
+      for (const [city, codes] of [['Torino', ['10121','10128']], ['Milano', ['20121','20122']]]) {
+        await fillInputs({delivery_city:city, delivery_postal_code:''});
+        await waitFor(`document.querySelector('.postal-options select')?.lastElementChild?.value === ${JSON.stringify(codes[1])}`);
+        assert.deepEqual(await evaluate("return [...document.querySelector('.postal-options select').options].map(option=>option.value).filter(Boolean);"), codes);
+        await click('.postal-options .ea-picker-trigger');
+        await waitFor("document.querySelector('.ea-picker-popup [role=option]')");
+        await evaluate(`const option=[...document.querySelectorAll('.ea-picker-popup [role=option]')].find(item=>item.textContent.trim()===${JSON.stringify(codes[1])});option.click();`);
+        await waitFor("document.querySelector('.shipping-quote-summary').dataset.state === 'ready' && !document.querySelector('.postal-options')");
+        assert.equal(await evaluate("return document.querySelector('[name=delivery_postal_code]').value;"), codes[1]);
+        assert.match(await evaluate("return document.querySelector('.shipping-quote-summary strong').textContent;"), /7,00/);
+      }
     });
     await scenario('zona disattivata: messaggio e blocco riepilogo; digitazione incompleta e zone attive restano distinte', async () => {
       await viewport(320); await navigate('/pickups/new');
@@ -387,11 +426,11 @@ test('Portale clienti: pagine, touch, modali e accessibilità alle larghezze ric
         for(const view of ['partial','settled','all']) {
           if(width<768) await evaluate('document.querySelector(".filter-more").click();');
           await evaluate(`const input=document.querySelector('select[name=view]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(input,'${view}');input.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('.portal-filter-toolbar').requestSubmit();`);
-          await waitFor(`location.search.includes('view=${view}') && !document.querySelector('.skeletons')`);
+          await waitFor(`location.search.includes('view=${view}') && document.querySelector('.pending-account-panel')?.textContent.includes(' · ${view} · pagina 1')`);
           assert.equal(pendingRequests.at(-1).view,view);
           assert.equal(await evaluate('return document.querySelector("h1").textContent;'),view==='settled'?'Archivio Sospesi':'Sospesi');
           await evaluate(`document.querySelector('.pagination button[aria-label="Pagina successiva"]').click();`);
-          await waitFor('location.search.includes("page=2") && !document.querySelector(".skeletons")');
+          await waitFor(`location.search.includes('page=2') && document.querySelector('.pending-account-panel')?.textContent.includes(' · ${view} · pagina 2')`);
           assert.equal(pendingRequests.at(-1).view,view);
           assert.equal(pendingRequests.at(-1).page,'2');
           await check('/pending filtered',width);
@@ -406,6 +445,46 @@ test('Portale clienti: pagine, touch, modali e accessibilità alle larghezze ric
       await waitFor('location.search.includes("q=Caserta")');
       await evaluate('document.querySelector(".action-reset").click();');
       await waitFor('location.search === "" && document.querySelector("input[name=q]").value === ""');
+    });
+    await scenario('messaggi: solo conversazioni avviate con anteprima, chiuse in sola lettura e storico separato', async () => {
+      for (const width of [320, 390, 768, 1440]) {
+        await viewport(width); conversationRequests.length = 0;
+        await navigate('/messages');
+        await waitFor('document.querySelectorAll(".shipment-card").length === 2');
+        const cards = await evaluate('return [...document.querySelectorAll(".shipment-card")].map(card=>({closed:card.classList.contains("is-closed"),chip:!!card.querySelector(".conversation-closed-chip"),preview:card.querySelector(".conversation-preview")?.textContent||"",count:card.querySelector(".message-count")?.textContent||"",overflow:[...card.querySelectorAll("*")].some(node=>node.getBoundingClientRect().right>card.getBoundingClientRect().right+1)}));');
+        assert.deepEqual(cards.map(card => card.closed), [false, true], JSON.stringify(cards));
+        assert.ok(!cards[0].chip && cards[1].chip && /^EA-Express:/.test(cards[0].preview) && /^Tu:/.test(cards[1].preview) && /1 da leggere/.test(cards[0].count) && /2 messaggi/.test(cards[1].count), JSON.stringify(cards));
+        assert.ok(cards.every(card => !card.overflow), JSON.stringify({ width, cards }));
+        assert.equal(conversationRequests.length, 1);
+        await check('/messages', width);
+      }
+      await evaluate('const select=document.querySelector("select[name=filter]");if(select){select.value="closed";select.dispatchEvent(new Event("change",{bubbles:true}));} document.querySelector(".action-search")?.click();');
+      await waitFor('location.search.includes("filter=closed")');
+      assert.equal(conversationRequests.at(-1).filter, 'closed');
+      closedThread = true;
+      try {
+        for (const width of [390, 1440]) {
+          await viewport(width);
+          await navigate(`/messages/${slug}`);
+          await waitFor('document.querySelector(".conversation-closed")');
+          assert.equal(await evaluate('return !!document.querySelector(".message-compose");'), false);
+          assert.match(await evaluate('return document.querySelector(".conversation h2").textContent;'), /Conversazione chiusa/);
+          await check(`/messages/${slug}`, width);
+          await navigate(`/shipments/${slug}`);
+          await waitFor('document.querySelector(".request-details")');
+          assert.deepEqual(await evaluate('return [...document.querySelectorAll(".request-details a[aria-label]")].map(link=>link.getAttribute("aria-label"));'), ['Rileggi la conversazione']);
+          assert.match(await evaluate('return document.querySelector(".page-back-icon")?.getAttribute("href") || "";'), /\/history/);
+        }
+      } finally { closedThread = false; }
+      await viewport(1440); listRequests.length = 0;
+      await navigate('/history');
+      assert.match(await evaluate('return document.querySelector("h1").textContent;'), /Storico ordini/);
+      assert.equal(listRequests.at(-1).section, 'history');
+      assert.deepEqual(await evaluate('return [...document.querySelectorAll("select[name=status] option")].map(option=>option.value).filter(Boolean);'), ['delivered', 'rejected', 'cancelled']);
+      assert.equal(await evaluate('return document.querySelector(".sidebar a[href=\'/history\']")?.textContent.trim();'), 'Storico ordini');
+      await navigate('/shipments');
+      assert.equal(listRequests.at(-1).section, 'active');
+      assert.ok(!(await evaluate('return [...document.querySelectorAll("select[name=status] option")].map(option=>option.value);')).some(value => ['delivered', 'rejected', 'cancelled'].includes(value)));
     });
     await scenario('apertura ripetuta delle spedizioni: una lettura interrotta prima della risposta non mostra errori', async () => {
       await send('Fetch.enable', { patterns: [{ urlPattern: '*/api/v1/customer/orders/*', requestStage: 'Request' }] });
@@ -551,7 +630,7 @@ test('Portale clienti: pagine, touch, modali e accessibilità alle larghezze ric
     await scenario('card spedizioni: percorsi completi e rider presenti su elenchi e dashboard; navbar mobile senza titolo', async () => {
       for (const width of [320,360,375,390,430,768,1440]) {
         await viewport(width);
-        for (const path of ['/dashboard','/shipments','/pickups','/messages']) {
+        for (const path of ['/dashboard','/shipments','/history','/pickups','/messages']) {
           await navigate(path);
           const routes=await evaluate('return [...document.querySelectorAll(".shipment-route")].map(node=>node.textContent);');
           assert.ok(routes.length>0,path);
@@ -740,7 +819,7 @@ test('Portale clienti: pagine, touch, modali e accessibilità alle larghezze ric
         assert.equal(await evaluate('return document.querySelector("input[name=pickup_from]").value;'),'11:00');
       }
     });
-    await scenario('prezzi: accettato verde, rifiutato rosso, nuova proposta blu, da confermare giallo con prezzo finale 0,00 €', async () => {
+    await scenario('prezzi: accettato verde, rifiutato rosso, nuova proposta blu, da confermare giallo senza importo finché non è concordato', async () => {
       await viewport(375);
       for (const [state, tone, variable] of [['agreed','green','--ea-success'],['rejected','danger','--ea-danger'],['awaiting_customer','blue','--ea-info'],['confirming','warning','--ea-warning']]) {
         priceState=state;
@@ -750,7 +829,7 @@ test('Portale clienti: pagine, touch, modali e accessibilità alle larghezze ric
         assert.equal(matches,true, `${state}: colore effettivo del badge`);
         const facts=await evaluate('return Object.fromEntries([...document.querySelectorAll(".price-facts > div")].map(row=>[row.querySelector("dt").textContent,row.querySelector("dd").textContent]));');
         assert.equal(facts['Tariffa prevista'].replace(/\s/g,' '),'5,00 €');
-        assert.equal(facts['Prezzo finale concordato'].replace(/\s/g,' '),state === 'agreed' ? '5,00 €' : '0,00 €', `${state}: prezzo finale`);
+        assert.equal(facts['Prezzo finale concordato'].replace(/\s/g,' '),state === 'agreed' ? '5,00 €' : 'Da confermare', `${state}: prezzo finale`);
         await check('badge '+state,375);
       }
       priceState='agreed';

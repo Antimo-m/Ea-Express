@@ -15,6 +15,9 @@ export default function MessageThread({ slug }) {
   const list = useRef(null);
   const nearEnd = useRef(true);
   const [newMessages, setNewMessages] = useState(false);
+  // Chiusa alla consegna: il server lo indica a ogni lettura e rifiuta comunque nuovi invii.
+  const closed = Boolean(resource.data?.meta?.closed);
+  const closesAt = resource.data?.meta?.closes_at;
   useEffect(() => {
     const container = list.current;
     if (!container || !resource.data) return;
@@ -42,6 +45,7 @@ export default function MessageThread({ slug }) {
       resource.reload();
     } catch (error) {
       setError(error);
+      if (error.status === 409) resource.reload();
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -52,10 +56,10 @@ export default function MessageThread({ slug }) {
       <div className="section-heading">
         <div>
           <h2>
-            <Icon name="chat-left-text" /> In contatto con il rider
+            <Icon name={closed ? "lock" : "chat-left-text"} /> {closed ? "Conversazione chiusa" : "In contatto con il rider"}
           </h2>
           <p className="muted">
-            Una conversazione dedicata a questa spedizione. Il pagamento è confermato soltanto dalla registrazione dell’incasso nel gestionale.
+            {closed ? "La spedizione è stata consegnata: puoi rileggere i messaggi di questa conversazione." : "Una conversazione dedicata a questa spedizione. Il pagamento è confermato soltanto dalla registrazione dell’incasso nel gestionale."}
           </p>
         </div>
       </div>
@@ -95,6 +99,8 @@ export default function MessageThread({ slug }) {
         )}
       </State>
       <Feedback error={error} />
+      {!closed && closesAt && <p className="conversation-closing" role="note"><Icon name="clock" /> Spedizione consegnata: puoi scrivere fino alle {new Intl.DateTimeFormat("it-IT", { timeStyle: "short", timeZone: "Europe/Rome" }).format(new Date(closesAt))}, poi la conversazione resterà consultabile in sola lettura.</p>}
+      {closed ? <div className="conversation-closed" role="note"><Icon name="lock" /><p><strong>Non è più possibile inviare messaggi.</strong> Per una nuova esigenza usa Feedback e segnalazioni.</p></div> :
       <form className="message-compose" onSubmit={submit}>
         <label className="sr-only" htmlFor="message-body">
           Messaggio al rider
@@ -111,7 +117,7 @@ export default function MessageThread({ slug }) {
         <button className="button message-send" disabled={busy || !body.trim()} aria-label={busy ? "Invio in corso" : "Invia messaggio"} aria-busy={busy || undefined} data-tooltip="Invia">
           <Icon name={busy ? "hourglass-split" : "send"} />
         </button>
-      </form>
+      </form>}
     </section>
   );
 }

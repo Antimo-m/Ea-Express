@@ -1,5 +1,10 @@
 /* Pagina Feedback e segnalazioni (stesso disegno del gestionale): modulo centrato, scelta del tipo a "chip", casella allegati animata. */
 .feedback-page { max-inline-size: 760px; }
+/* Da desktop titolo e modulo condividono la stessa colonna, al centro della pagina. */
+@media (min-width: 992px) {
+  .feedback-page { margin-inline: auto; }
+  .page-heading:has(+ .feedback-page) { inline-size: 100%; max-inline-size: 760px; margin-inline: auto; }
+}
 .feedback-form { display: grid; gap: 18px; padding: clamp(18px, 3vw, 28px); animation: feedback-rise .45s cubic-bezier(.2, .8, .2, 1) both; }
 .feedback-form > .feedback-actions { justify-content: flex-end; }
 .feedback-form textarea { min-block-size: 140px; resize: vertical; }

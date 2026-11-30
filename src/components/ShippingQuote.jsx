@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { request, query } from '../api/client';
 import { money } from '../utils/format';
-export default function ShippingQuote({ city, postal, zone, street, shippingType = 'regional', weight, dimension, province, region, onPostalResolved, onInactiveChange }) {
+export default function ShippingQuote({ city, postal, zone, street, shippingType = 'regional', weight, dimension, province, region, onPostalResolved, onInactiveChange, onPostalOptions }) {
   const [result, setResult] = useState(null);
   const key = JSON.stringify([city, postal, zone, street, shippingType, weight, dimension, province, region]);
   const valid = Boolean(city.trim()) && (!postal || /^\d{5}$/.test(postal));
@@ -25,6 +25,12 @@ export default function ShippingQuote({ city, postal, zone, street, shippingType
   useEffect(() => {
     onInactiveChange?.(inactive);
   }, [inactive, onInactiveChange]);
+  // CAP mancante o non più valido: il modulo propone quelli del comune.
+  const postalOptions = quote?.territory_valid === false ? quote.postal_code_options : null;
+  const postalReason = postalOptions?.length ? quote.reason : null;
+  useEffect(() => {
+    onPostalOptions?.(postalReason ? {codes: postalOptions, reason: postalReason} : null);
+  }, [postalOptions, postalReason, onPostalOptions]);
   const loading = valid && !current;
   return <div className="shipping-quote-summary" data-state={loading ? 'loading' : current?.error ? 'error' : available ? 'ready' : inactive ? 'inactive' : quote ? 'unavailable' : 'empty'} role="status" aria-live="polite" aria-busy={loading}>
     <strong>{!valid ? 'Completa la destinazione' : loading ? 'Ricalcolo tariffa…' : current.error ? 'Non è stato possibile calcolare la tariffa' : available ? money(quote.price_cents) : 'Tariffa non disponibile'}</strong>

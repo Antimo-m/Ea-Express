@@ -20,6 +20,7 @@ import NotFoundPage from "./pages/NotFoundPage";
 import "bootstrap-icons/font/bootstrap-icons.css";
 const DashboardPage = lazyPage(() => import('./pages/DashboardPage'));
 const OrdersPage = lazyPage(() => import('./pages/OrdersPage'));
+const MessagesPage = lazyPage(() => import('./pages/MessagesPage'));
 const OrderFormPage = lazyPage(() => import('./pages/OrderFormPage'));
 const OrderDetailPage = lazyPage(() => import('./pages/OrderDetailPage'));
 const NotificationsPage = lazyPage(() => import('./pages/NotificationsPage'));
@@ -70,6 +71,7 @@ export default function App() {
                 <Route path="shipments/labels" element={<LabelsPage />} />
                 <Route path="shipments/:slug/label" element={<LabelPage />} />
                 <Route path="shipments" element={<OrdersPage />} />
+                <Route path="history" element={<OrdersPage history />} />
                 <Route path="shipments/new" element={<OrderFormPage />} />
                 <Route path="shipments/:slug" element={<OrderDetailPage />} />
                 <Route path="shipments/:slug/edit" element={<OrderFormPage />} />
@@ -83,7 +85,7 @@ export default function App() {
                   path="pickups/:slug/edit"
                   element={<OrderFormPage pickups />}
                 />
-                <Route path="messages" element={<OrdersPage messages />} />
+                <Route path="messages" element={<MessagesPage />} />
                 <Route
                   path="messages/:slug"
                   element={<OrderDetailPage messages />}

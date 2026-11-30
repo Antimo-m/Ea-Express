@@ -20,6 +20,7 @@ function Detail({ order, reload, pickups, messages }) {
   const location = useLocation();
   const [success, setSuccess] = useState(location.state?.success || "");
   const base = pickups ? "/pickups" : "/shipments";
+  const concluded = ["delivered", "cancelled", "rejected"].includes(order.status);
   async function cancel(data) {
     await cancelOrder(order.slug, { version: order.version, reason: data.get('reason') });
     setSuccess('Richiesta annullata.');
@@ -31,8 +32,8 @@ function Detail({ order, reload, pickups, messages }) {
   return (
     <>
       <Header
-        backTo={sectionReturn(location, messages ? "/messages" : base)}
-        backLabel={messages ? "Torna ai messaggi" : pickups ? "Torna ai ritiri" : "Torna alle spedizioni"}
+        backTo={sectionReturn(location, messages ? "/messages" : !pickups && concluded ? "/history" : base)}
+        backLabel={messages ? "Torna ai messaggi" : pickups ? "Torna ai ritiri" : concluded ? "Torna allo storico" : "Torna alle spedizioni"}
         toolbar={<IconButton action="print" label="Stampa etichetta" to={order.can_print === false ? undefined : `/shipments/${order.slug}/label`} aria-disabled={order.can_print === false} onClick={event => { if (order.can_print === false) { event.preventDefault(); setSuccess("Al momento non ci sono ordini da stampare"); } }} />}
         eyebrow={messages ? "CONVERSAZIONE" : "SPEDIZIONE"}
         title={messages ? `Conversazione · ${displayName(order)}` : displayName(order)}
@@ -99,7 +100,9 @@ function Detail({ order, reload, pickups, messages }) {
             <section className="panel request-details" aria-labelledby="request-details-heading">
               <div className="section-heading"><h2 id="request-details-heading">Dettagli della richiesta</h2>{order.package_type === 'fragile' && <span className="fragile-badge">FRAGILE</span>}</div>
               <KeyValues items={[["Stato della richiesta", order.status_label], ["Rider", order.rider?.name || "Da assegnare"], ["Numero colli", order.parcel_count], ["Caratteristiche", packageLabel], ["Contenuto", contentLabel(order)], ["Priorità", order.urgency === "urgent" ? "Urgente" : "Standard"], ["Valore merce dichiarato", order.parcel_value_cents == null ? "Non dichiarato" : money(order.parcel_value_cents)], ["Arrivo stimato", order.estimated_at ? date(order.estimated_at, true) : null], ["Consegnata il", order.delivered_at ? date(order.delivered_at, true) : null]]} />
-              <IconButton action="message" icon="chat-dots" label="Contatta il rider" to={`/messages/${order.slug}`} />
+              {/* Alla consegna la chat si chiude: resta solo da rileggere, e solo se è stato scritto qualcosa. */}
+              {!order.messages_closed ? <IconButton action="message" icon="chat-dots" label="Contatta il rider" to={`/messages/${order.slug}`} />
+                : order.messages_count > 0 && <IconButton action="message" icon="chat-left-text" label="Rileggi la conversazione" to={`/messages/${order.slug}`} />}
             </section>
             {order.customer_notes && (
               <section className="panel notes">
@@ -112,7 +115,8 @@ function Detail({ order, reload, pickups, messages }) {
       )}
       {order.packages?.length > 0 && <section className="panel"><h2>I tuoi pacchi</h2>{order.packages.map((item, index) => <p key={index}><strong>Pacco {index + 1}</strong> · {item.weight_kg} kg · {item.length_cm} × {item.width_cm} × {item.height_cm} cm</p>)}</section>}
       <ShippingPrice order={order} reload={reload}/>
-      <MessageThread slug={order.slug} />
+      {!order.messages_closed || order.messages_count > 0 ? <MessageThread slug={order.slug} />
+        : messages && <section className="panel"><Empty icon="lock" title="Conversazione non disponibile" text="La spedizione è stata consegnata senza messaggi: non è più possibile avviare una conversazione." /></section>}
     </>
   );
 }

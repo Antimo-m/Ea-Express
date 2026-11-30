@@ -46,10 +46,14 @@ export default function NotificationSound() {
       initialEnabled: false,
       saveEnabled: value => updateDisplayPreferences({notification_sound: value}),
       onChange: (next) => setState((previous) => ({ ...previous, ...next })),
-      onFresh: showToasts,
+      onFresh: (items) => {
+        showToasts(items);
+        // Senza collegamento in tempo reale le novità trovate dal controllo periodico aggiornano comunque chat ed elenchi.
+        if (!window.eaRealtimeConnected) window.dispatchEvent(new CustomEvent("ea:workspace-updated", { detail: { kind: "poll" } }));
+      },
     });
     monitor.current = current;
-    const update = () => current.refresh();
+    const update = (event) => { if (event.detail?.kind !== "poll") current.refresh(); };
     window.addEventListener('ea:workspace-updated', update);
     return () => { current.dispose(); window.removeEventListener('ea:workspace-updated', update); };
   }, [user.slug, updateDisplayPreferences, showToasts]);
