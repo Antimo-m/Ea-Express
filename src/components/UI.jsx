@@ -94,17 +94,18 @@ export function Empty({
     </div>
   );
 }
-export function Feedback({ error, success }) {
+export function Feedback({ error, success, notice }) {
   const errorRef = useRef(null);
   const successRef = useRef(null);
+  const noticeRef = useRef(null);
   useEffect(() => {
-    const messages = [successRef.current].filter(Boolean);
+    const messages = [successRef.current, noticeRef.current].filter(Boolean);
     messages.forEach(message => { message.hidden = false; });
     const timer = setTimeout(() => {
       messages.forEach(message => { message.hidden = true; });
     }, 5000);
     return () => clearTimeout(timer);
-  }, [error, success]);
+  }, [error, success, notice]);
   return (
     <>
       {error && (
@@ -126,6 +127,12 @@ export function Feedback({ error, success }) {
         <div ref={successRef} className="alert success" role="status">
           <Icon name="check-circle" />
           {success}
+        </div>
+      )}
+      {notice && (
+        <div ref={noticeRef} className="alert warning" role="status">
+          <Icon name="info-circle" />
+          {notice}
         </div>
       )}
     </>

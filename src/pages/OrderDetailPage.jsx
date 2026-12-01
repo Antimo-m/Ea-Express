@@ -19,6 +19,7 @@ function Detail({ order, reload, pickups, messages }) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const location = useLocation();
   const [success, setSuccess] = useState(location.state?.success || "");
+  const [notice, setNotice] = useState("");
   const base = pickups ? "/pickups" : "/shipments";
   const concluded = ["delivered", "cancelled", "rejected"].includes(order.status);
   async function cancel(data) {
@@ -34,7 +35,7 @@ function Detail({ order, reload, pickups, messages }) {
       <Header
         backTo={sectionReturn(location, messages ? "/messages" : !pickups && concluded ? "/history" : base)}
         backLabel={messages ? "Torna ai messaggi" : pickups ? "Torna ai ritiri" : concluded ? "Torna allo storico" : "Torna alle spedizioni"}
-        toolbar={<IconButton action="print" label="Stampa etichetta" to={order.can_print === false ? undefined : `/shipments/${order.slug}/label`} aria-disabled={order.can_print === false} onClick={event => { if (order.can_print === false) { event.preventDefault(); setSuccess("Al momento non ci sono ordini da stampare"); } }} />}
+        toolbar={<IconButton action="print" label="Stampa etichetta" to={order.can_print === false ? undefined : `/shipments/${order.slug}/label`} aria-disabled={order.can_print === false} onClick={event => { if (order.can_print === false) { event.preventDefault(); setNotice(order.status === "received" ? "L’etichetta sarà disponibile dopo la conferma dell’ordine." : "L’etichetta non è più disponibile per questa spedizione."); } }} />}
         eyebrow={messages ? "CONVERSAZIONE" : "SPEDIZIONE"}
         title={messages ? `Conversazione · ${displayName(order)}` : displayName(order)}
         description={`${order.reference} · ${order.pickup_city} → ${order.delivery_city}`}
@@ -47,7 +48,7 @@ function Detail({ order, reload, pickups, messages }) {
         </div>
       </Header>
       {!messages && order.can_cancel && <div className="order-manage-bar"><p className="muted">Puoi annullare la richiesta finché non viene presa in carico.</p><button type="button" className="button danger order-cancel-button" onClick={() => setCancelOpen(true)}><Icon name="x-circle" /> Annulla richiesta</button></div>}
-      <Feedback success={success} />
+      <Feedback success={success} notice={notice} />
       {!messages && order.can_cancel && (
         <ConfirmDeleteModal onReload={reload} open={cancelOpen} name={displayName(order)} actionLabel="Annulla richiesta" description="La richiesta sarà annullata e resterà consultabile nello storico." onClose={() => setCancelOpen(false)} onConfirm={cancel}>
           <label className="field"><span>Motivo dell’annullamento</span><textarea name="reason" required maxLength={500} rows={3}/></label>

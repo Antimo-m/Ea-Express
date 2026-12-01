@@ -38,6 +38,7 @@ input::placeholder, textarea::placeholder { color: var(--ea-muted); opacity: 1; 
 .tone-danger, .status.danger { color: var(--ea-danger); background: var(--ea-surface-muted); }
 .alert, .notice, .feedback { background: var(--ea-surface-muted); border-color: var(--ea-line); color: var(--ea-ink); }
 .alert-danger, .feedback.error { border-left: 3px solid var(--ea-danger); }
+.alert.warning { background: var(--ea-orange-soft); border: 1px solid var(--ea-warning); color: var(--ea-warning); }
 .metrics-grid, .metrics { gap: 0; background: var(--ea-surface); border-block: 1px solid var(--ea-line); margin-bottom: 24px; }
 .metric-card, .metric { padding: 16px 20px; min-height: 116px; border: 0; border-right: 1px solid var(--ea-line); border-radius: 0; box-shadow: none; }
 .metric-card:last-child, .metric:last-child { border-right: 0; }
