@@ -19,7 +19,7 @@ const groups = [
     ['/history', 'clock-history', 'Storico ordini'],
     ['/messages', 'chat-left-text', 'Messaggi'],
   ]],
-  ['Attività del negozio', [['/statistics', 'bar-chart', 'Statistiche'], ['/pending', 'hourglass-split', 'Sospesi']]],
+  ['Attività del negozio', [['/statistics', 'bar-chart', 'Statistiche'], ['/pending', 'hourglass-split', 'Sospesi'], ['/goods-payments', 'bag-check', 'Pagamenti merce']]],
   ['Configurazione commerciale', [['/rates', 'tags', 'Listini']]],
   ['Account e sistema', [['/profile', 'person-circle', 'Profilo e sicurezza'], ['/settings', 'sliders', 'Impostazioni'], ['/notifications', 'bell', 'Notifiche'], ['/feedback', 'bug', 'Feedback e segnalazioni']]],
 ];

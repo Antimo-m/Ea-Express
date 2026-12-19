@@ -19,6 +19,7 @@ import AuthPage from "./pages/AuthPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import "bootstrap-icons/font/bootstrap-icons.css";
 const DashboardPage = lazyPage(() => import('./pages/DashboardPage'));
+const GoodsPaymentsPage = lazyPage(() => import('./pages/GoodsPaymentsPage'));
 const OrdersPage = lazyPage(() => import('./pages/OrdersPage'));
 const MessagesPage = lazyPage(() => import('./pages/MessagesPage'));
 const OrderFormPage = lazyPage(() => import('./pages/OrderFormPage'));
@@ -91,6 +92,7 @@ export default function App() {
                   element={<OrderDetailPage messages />}
                 />
                 <Route path="pending" element={<PendingPage />} />
+                <Route path="goods-payments" element={<GoodsPaymentsPage />} />
                 <Route path="pending/:slug" element={<PendingDetailPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="profile" element={<ProfilePage />} />

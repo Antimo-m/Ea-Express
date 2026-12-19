@@ -317,12 +317,12 @@ h4.checkout-caption { margin: 0; text-transform: uppercase; }
 .unavailable-page .unavailable-mark { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--ea-orange-soft); color: var(--ea-brand); font-size: 30px; }
 .unavailable-page .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 
-/* Creazione ritiro: cestino rosso sul margine sinistro, «Prosegui al riepilogo» (solo freccia) sul margine destro. */
-.booking-final-actions { display: flex !important; flex-flow: row nowrap; justify-content: space-between; align-items: center; gap: 12px; }
+/* Creazione ritiro: cestino rosso e «Prosegui al riepilogo» (solo freccia) insieme sul margine destro, a ogni larghezza. */
+.booking-final-actions { display: flex !important; flex-flow: row nowrap; justify-content: flex-end; align-items: center; gap: 12px; }
 .booking-final-actions > .booking-cancel { order: 0; flex: 0 0 auto; margin: 0 !important; width: auto !important; }
 .booking-final-actions > .button.booking-review-button {
   order: 1; flex: 0 0 auto; display: inline-grid; place-items: center; inline-size: 48px; block-size: 48px; min-width: 48px; min-height: 48px;
-  width: 48px !important; margin: 0 0 0 auto !important; padding: 0 !important; border-radius: 50%; font-size: 1.25rem;
+  width: 48px !important; margin: 0 !important; padding: 0 !important; border-radius: 50%; font-size: 1.25rem;
 }
 @media (max-width: 575px) {
   .booking-final-actions { display: flex !important; max-width: none; }

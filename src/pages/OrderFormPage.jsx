@@ -9,6 +9,7 @@ import { phoneError } from "../utils/phone";
 import Modal from "../components/Modal";
 import CheckoutReview from "../components/CheckoutReview";
 import ShippingQuote from "../components/ShippingQuote";
+import GoodsPaymentFields from "../components/GoodsPaymentFields";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { createOrder, getOrder, updateOrder, reviewOrder } from "../api/shipments";
@@ -56,6 +57,8 @@ function OrderForm({ order, pickups }) {
   const [busy, setBusy] = useState(false);
   const [inactiveDestination, setInactiveDestination] = useState(false);
   const base = pickups ? "/pickups" : "/shipments";
+  // Pagamento merce e spedizione: solo con la funzione attiva e, in modifica, sugli ordini creati con questa funzione.
+  const goodsPayment = Boolean(user.goods_payment_enabled) && (!order || Boolean(order.goods_payment));
   async function submit(event) {
     event.preventDefault();
     if (submitting.current || inactiveDestination) return;
@@ -188,7 +191,7 @@ function OrderForm({ order, pickups }) {
             {field("parcel_value", "Valore del pacco (€)", {
               pattern: "[0-9]{1,6}([.,][0-9]{1,2})?", inputMode: "decimal", placeholder: "0,00", maxLength: 9,
               defaultValue: order?.parcel_value_cents != null ? (order.parcel_value_cents / 100).toFixed(2) : "",
-              help: "Valore dichiarato, non costo di spedizione o importo da riscuotere.",
+              help: goodsPayment ? "Valore della merce. Se paga il destinatario alla consegna, è quanto pagherà per la merce." : "Valore dichiarato, non costo di spedizione o importo da riscuotere.",
             })}
             <Field label="Caratteristiche del pacco" width="package"><select name="package_type" required value={packageType} onChange={event => setPackageType(event.target.value)}><option value="standard">Standard</option><option value="fragile">Fragile</option><option value="other">Altro</option></select></Field>
           </div>
@@ -208,9 +211,13 @@ function OrderForm({ order, pickups }) {
             />
           </Field>
         </section>
+        {goodsPayment && <section className="panel">
+          <h2><span className="step">05</span> Pagamento</h2>
+          <GoodsPaymentFields order={order} shippingType={shippingType} />
+        </section>}
       </div>
       <section className="panel booking-tariff">
-        <h2><span className="step">05</span> Tariffa</h2>
+        <h2><span className="step">{goodsPayment ? "06" : "05"}</span> Tariffa</h2>
           <ShippingQuote province={province} region={region} onPostalResolved={resolvePostal} onInactiveChange={setInactiveDestination} onPostalOptions={setPostalOptions} city={city} postal={postal} zone={zone} street={street} shippingType={shippingType}/>
         <p className="muted">
           Controlla indirizzi, contatto e orario. Potrai modificare la richiesta

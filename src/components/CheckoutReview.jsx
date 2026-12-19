@@ -3,8 +3,25 @@ import { contentLabel } from "../utils/order-content";
 import { date, money } from "../utils/format";
 import { IndicativePriceNote } from "./BetaNotice";
 
+/** Importi calcolati dal server: cosa paga il destinatario alla consegna e chi paga la spedizione. */
+function RecipientCharge({ review, charge }) {
+  const prepaid = charge.goods_payment === "prepaid";
+  return <>
+    <dl className="checkout-amounts">
+      <div><dt>Valore della merce</dt><dd>{money(review.parcel_value_cents)}</dd></div>
+      <div><dt>Tariffa di spedizione</dt><dd>{money(review.shipping_price_cents)}</dd></div>
+      <div className="checkout-total"><dt>Da riscuotere alla consegna</dt><dd>{charge.total_cents === null ? "Da confermare" : money(charge.total_cents)}</dd></div>
+    </dl>
+    <IndicativePriceNote />
+    <p className="checkout-total-note">{prepaid
+      ? <><strong>Merce già pagata: il destinatario non paga nulla.</strong> La spedizione ({money(review.shipping_price_cents)}) è a carico tuo.</>
+      : <><strong>Il destinatario paga alla consegna merce e spedizione, in contanti e per intero.</strong> EA-Express conferma l’importo quando accetta la richiesta.</>} La conferma non esegue alcun pagamento online.</p>
+  </>;
+}
+
 export default function CheckoutReview({ review, user, busy, error, onBack, onConfirm }) {
   const data = review.data;
+  const charge = review.recipient_charge;
   const quote = review.quote || {};
   const street = (address, number) => [address, number].filter(Boolean).join(" ");
   const senderType = {private: "Privato", business: "Attività commerciale", online_shop: "Shop online"}[user.sender_type];
@@ -38,9 +55,11 @@ export default function CheckoutReview({ review, user, busy, error, onBack, onCo
       </div>
       <aside className="checkout-summary" aria-labelledby="checkout-summary-heading">
         <p className="eyebrow">IL TUO ORDINE</p><h3 id="checkout-summary-heading">Riepilogo economico</h3>
-        <dl className="checkout-amounts"><div><dt>Valore dichiarato del pacco</dt><dd>{money(review.parcel_value_cents)}</dd></div><div><dt>Tariffa di spedizione</dt><dd>{money(review.shipping_price_cents)}</dd></div><div className="checkout-total"><dt>Totale finale</dt><dd>{money(review.total_cents)}</dd></div></dl>
-        <IndicativePriceNote />
-        <p className="checkout-total-note">Il totale comprende valore dichiarato e spedizione. La conferma non esegue alcun pagamento online.</p>
+        {charge ? <RecipientCharge review={review} charge={charge} /> : <>
+          <dl className="checkout-amounts"><div><dt>Valore dichiarato del pacco</dt><dd>{money(review.parcel_value_cents)}</dd></div><div><dt>Tariffa di spedizione</dt><dd>{money(review.shipping_price_cents)}</dd></div><div className="checkout-total"><dt>Totale finale</dt><dd>{money(review.total_cents)}</dd></div></dl>
+          <IndicativePriceNote />
+          <p className="checkout-total-note">Il totale comprende valore dichiarato e spedizione. La conferma non esegue alcun pagamento online.</p>
+        </>}
         <div className="checkout-assurance"><Icon name="shield-check" /><p>La tariffa viene verificata nuovamente alla conferma. Nessun importo può essere modificato da questa pagina.</p></div>
         {quote.reason && <p className="checkout-rate-note">{quote.reason}</p>}
         {!review.checkout_token && !error && <p className="alert error" role="alert">La tariffa non è disponibile. Torna ai dati e controlla la destinazione oppure contatta EA-Express.</p>}
